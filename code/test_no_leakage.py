@@ -33,3 +33,22 @@ def test_saved_predictions():
 
 def test_intervals_are_valid():
     I = pd.read_csv("results/interval_series.csv"); assert (I.lo <= I.hi).all() and len(I) == 4 * 5856
+
+def test_hourly_inputs_do_not_use_the_future():
+    """Forecasts issued at 00:00 of a day must not change when that day and later days change."""
+    import run_hourly as R
+    q = 310; before = R.rows(q*24).copy(); keep = R.y1.copy(); R.y1[q*24:] = 1e6
+    try: assert np.array_equal(before, R.rows(q*24)) and not np.array_equal(R.rows((q+1)*24)[:, -6], before[:, -6])
+    finally: R.y1[:] = keep
+
+def test_hourly_rolling_window():
+    import run_hourly as R
+    for se in (R.VAL, R.TEST):
+        b = R.blocks(se); assert b[0][0] == se[0] and b[-1][1] == se[1] and all(x[1] == y[0] for x, y in zip(b, b[1:])) and b[0][0] - R.WINDOW >= 7
+    assert R.VAL[1] == R.TEST[0]
+
+def test_hourly_predictions():
+    P = pd.read_csv("results/hourly_predictions.csv"); T = pd.read_csv("results/hourly_scores.csv").set_index(["level", "model"]); D = P.drop(columns="hour").groupby("day").sum()
+    assert len(P) == 61 * 24 and P.notna().all().all() and abs(P.actual.sum() - d.y[period(d.index, TEST_START, TEST_END)].sum()) < 1
+    for m in P.columns[3:]:
+        assert abs(metrics(P.actual, P[m])["MAE"] - T.loc[("hourly", m), "MAE"]) < 1e-2 and abs(metrics(D.actual, D[m])["MAE"] - T.loc[("daily", m), "MAE"]) < 1e-1

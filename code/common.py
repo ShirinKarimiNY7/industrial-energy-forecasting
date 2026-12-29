@@ -64,7 +64,12 @@ def features(d, h):
     ok = X.notna().all(axis=1)
     return X[ok], y[ok]
 
+def smape(y, p):
+    """Symmetric MAPE in percent (0 to 200). A pair of zeros counts as no error."""
+    s = np.abs(y) + np.abs(p); return 200 * np.where(s > 0, np.abs(y - p) / np.where(s > 0, s, 1), 0).mean()
+
 def metrics(y, p):
     y, p = np.asarray(y), np.asarray(p); e = y - p
     return dict(MAE=np.abs(e).mean(), RMSE=np.sqrt((e**2).mean()),
-                R2=1 - (e**2).sum()/((y-y.mean())**2).sum(), WAPE=100*np.abs(e).sum()/y.sum())
+                R2=1 - (e**2).sum()/((y-y.mean())**2).sum(), WAPE=100*np.abs(e).sum()/y.sum(),
+                sMAPE=smape(y, p))

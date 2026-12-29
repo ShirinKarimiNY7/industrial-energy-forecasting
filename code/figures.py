@@ -27,3 +27,7 @@ P = pd.read_csv("results/all_predictions.csv", parse_dates=["target_time"]).set_
 w = slice("2018-11-26 00:15", "2018-12-03 00:00"); f, a = plt.subplots(figsize=(6.5, 3.2))
 a.fill_between(I[w].index, I[w].lo, I[w].hi, color=O, alpha=.18, lw=0, label="90% interval"); a.plot(P[w].index, P[w].y, color=G, lw=1.1, label="Actual"); a.plot(P[w].index, P[w]["LSTM"], color=O, lw=1.3, label="Forecast, 24 h ahead")
 import matplotlib.dates as md; a.xaxis.set_major_locator(md.DayLocator()); a.xaxis.set_major_formatter(md.DateFormatter("%d %b")); a.set_ylabel("Energy (kWh per 15 min)"); a.set_ylim(0); a.legend(ncol=3, loc="upper center", bbox_to_anchor=(.5, 1.17)); f.tight_layout(); f.savefig("fig/fig5.png"); plt.close(f)
+
+Q = pd.read_csv("results/hourly_predictions.csv", parse_dates=["day"]).drop(columns="hour").groupby("day").sum()/1000
+f, a = plt.subplots(figsize=(6.5, 3.2)); a.plot(Q.index, Q.actual, color=G, lw=2, label="Actual"); a.plot(Q.index, Q.XGBoost, color=O, lw=1.4, label="XGBoost"); a.plot(Q.index, Q["SARIMA + calendar"], color=T, lw=1.2, ls="--", label="SARIMA + calendar"); a.plot(Q.index, Q.SARIMA, color=Y, lw=1, ls=":", label="SARIMA")
+a.xaxis.set_major_locator(md.WeekdayLocator(byweekday=0, interval=2)); a.xaxis.set_major_formatter(md.DateFormatter("%d %b")); a.set_ylabel("Energy (MWh per day)"); a.set_ylim(0); a.legend(ncol=4, fontsize=9.5, loc="upper center", bbox_to_anchor=(.5, 1.17)); f.tight_layout(); f.savefig("fig/fig6.png"); plt.close(f)

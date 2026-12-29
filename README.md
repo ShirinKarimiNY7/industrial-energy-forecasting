@@ -1,10 +1,12 @@
 # Industrial Energy Demand Forecasting with Machine Learning: A Time-Series Case Study
 
-Forecasting the 15-minute electricity use of a steel plant 15 minutes, 1 hour, 4 hours and 24 hours ahead, using only information that is known when the forecast is made.
+Forecasting the electricity use of a steel plant from 15 minutes to 24 hours ahead, and as hourly and daily totals, using only information that is known when the forecast is made.
 
 Shirin Karimi. MSc course project, Scientific Research Methods and Publication Ethics.
 
 ## Main results
+
+### 15-minute data
 
 Mean absolute error (MAE, kWh per 15 minutes) on November and December 2018. Models were selected on August to October.
 
@@ -23,6 +25,24 @@ Mean absolute error (MAE, kWh per 15 minutes) on November and December 2018. Mod
 
 ![Effect of same-time inputs](fig/fig3.png)
 
+### Hourly and daily demand
+
+Rolling-window test on the same two months. Forecasts are made at 00:00 for the next 24 hours, and the daily value is their sum. Models are refitted every seven days on the previous 230 days.
+
+| Method | Hourly MAE | Hourly RMSE | Hourly sMAPE | Daily MAE | Daily RMSE | Daily sMAPE |
+| --- | --- | --- | --- | --- | --- | --- |
+| Same hour yesterday | 54.1 | 100.7 | 44.7% | 978 | 1,337 | 52.8% |
+| Same hour last week | 48.2 | 91.5 | 36.7% | 855 | 1,140 | 43.5% |
+| SARIMA | 49.6 | 84.0 | 43.9% | 1,000 | 1,232 | 51.1% |
+| SARIMA with calendar | 37.6 | 66.3 | 41.4% | 665 | 830 | 40.2% |
+| XGBoost | 33.8 | 66.4 | 32.7% | 631 | 829 | 36.8% |
+| LightGBM | 33.3 | 66.1 | 32.9% | 612 | 814 | 36.1% |
+| LSTM | 33.7 | 68.3 | 30.4% | 642 | 851 | 34.9% |
+
+MAE and RMSE are in kWh per hour or per day. XGBoost and the LSTM are clearly better than plain SARIMA, but not clearly better than SARIMA with calendar effects. The hypotheses are in [`code/HYPOTHESES.md`](code/HYPOTHESES.md).
+
+![Daily demand and forecasts](fig/fig6.png)
+
 ## Project structure
 
 | Path | Content |
@@ -32,14 +52,18 @@ Mean absolute error (MAE, kWh per 15 minutes) on November and December 2018. Mod
 | `code/run_lstm.py` | Four separate LSTM models, one per horizon |
 | `code/run_analysis.py` | Leakage, ablation, time stamps, prediction intervals |
 | `code/run_tests.py` | Scores, model selection, block bootstrap, Holm correction |
-| `code/figures.py` | Five figures |
-| `code/test_no_leakage.py` | 28 automatic checks |
+| `code/HYPOTHESES.md` | Hypotheses for the hourly and daily test |
+| `code/run_hourly.py` | Hourly and daily test: SARIMA, XGBoost, LightGBM, LSTM |
+| `code/run_hourly_eval.py` | Scores and tests for the hourly and daily results |
+| `code/run_repeats.py` | Three repeats of the 15-minute tabular models |
+| `code/figures.py` | Six figures |
+| `code/test_no_leakage.py` | 31 automatic checks |
 | `data/` | The dataset |
 | `results/` | Predictions, scores and selected settings |
 
 ## How to run
 
-Tested with Python 3.13 on Ubuntu 24.04 (2 CPU cores, 8 GB memory, no GPU). `requirements.txt` also covers Windows and Macs with Apple silicon, but the code has not been run on them. The complete set takes about 32 minutes with the first two scripts in parallel. Run every command from the main folder of the repository.
+Tested with Python 3.13 on Ubuntu 24.04 (2 CPU cores, 8 GB memory, no GPU). `requirements.txt` also covers Windows and Macs with Apple silicon, but the code has not been run on them. The 15-minute experiments take about 32 minutes with the first two scripts in parallel. The hourly experiments and the repeats take about one more hour. Run every command from the main folder of the repository.
 
 ```bash
 pip install -r requirements.txt
@@ -47,11 +71,16 @@ python code/run_models.py
 python code/run_lstm.py
 python code/run_analysis.py
 python code/run_tests.py
+python code/run_repeats.py
+python code/run_hourly.py sarima
+python code/run_hourly.py ml
+python code/run_hourly.py lstm
+python code/run_hourly_eval.py
 python code/figures.py
 python -m pytest code/test_no_leakage.py -q
 ```
 
-The results are already saved in `results/`, so the last three commands also work without training the models again.
+The results are already saved in `results/`, so `run_tests.py`, `run_hourly_eval.py`, `figures.py` and the tests also work without training the models again.
 
 ## How time leakage is prevented
 
@@ -60,11 +89,11 @@ The results are already saved in `results/`, so the last three commands also wor
 - Every scaler is fitted on the training rows of its own split.
 - The test period holds 61 complete days (5,856 intervals).
 
-Random seeds: 42 for the tabular models, bootstrap and shuffled split; 0 for tuning the LSTM; 1, 2 and 3 for its final runs.
+Random seeds: 42 for the tabular models, bootstrap and shuffled split; 0 for tuning the LSTM; 1, 2 and 3 for its final runs, for the repeats and for the hourly test.
 
 ## Limitations
 
-One plant, one year of data and a two-month test. The search for model settings was small and not equal for all methods. The analysis was corrected and repeated once after a review, so test results had been seen before the final run.
+One plant, one year of data and a two-month test. The search for model settings was small and not equal for all methods. The analysis was corrected and repeated once after a review, so test results had been seen before the final run. The hourly test uses the same two test months.
 
 ## Data
 
@@ -74,4 +103,4 @@ The file is included without changes. It was downloaded from a [public GitHub co
 
 ## Use of AI
 
-An AI assistant (Claude, Anthropic) was used to write and run the code and to draft the text. The author is responsible for the content.
+An AI assistant (Claude, Anthropic) was used to plan the experiments, to write and run the code and to draft the text. The author is responsible for the content.
