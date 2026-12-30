@@ -2,13 +2,19 @@
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 import pytest
 from common import *
-d = load(); STARTS = [a for a, _ in FOLDS] + [pd.Timestamp("2018-09-01"), TEST_START]
+d = load(); STARTS = [a for a, _ in FOLDS] + [TEST_START]
 
 @pytest.mark.parametrize("h", HORIZONS)
 @pytest.mark.parametrize("start", STARTS)
 def test_training_targets_are_known_at_first_origin(h, start):
     X, _ = features(d, h); last = X.index[train_rows(X.index, start, h)][-1]; first = X.index[X.index > start][0]
     assert last <= first - h * STEP
+
+@pytest.mark.parametrize("h", HORIZONS)
+def test_tuning_outcomes_are_known_at_first_test_origin(h):
+    """Settings, epochs, models and simple rules must be chosen before the first test forecast is issued."""
+    origin = d.index[period(d.index, TEST_START, TEST_END)][0] - h * STEP; ends = [d.index[period(d.index, a, b)][-1] for a, b in folds(h)]
+    assert len(ends) == 3 and max(ends) == origin and ends[:2] == [b for _, b in FOLDS[:2]]
 
 @pytest.mark.parametrize("h", HORIZONS)
 def test_inputs_do_not_use_the_future(h):

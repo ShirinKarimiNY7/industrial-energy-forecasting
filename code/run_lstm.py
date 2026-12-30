@@ -27,7 +27,7 @@ def fit(h, start, end, epochs, seed, curve):
 if __name__ == "__main__":
     out, info, curves = [], [], []
     for h in HORIZONS:
-        t0 = time.time(); C = np.array([fit(h, a, b, MAX_EPOCHS, 0, True)[0] for a, b in FOLDS]); k = int(C.mean(0).argmin())+1
+        t0 = time.time(); C = np.array([fit(h, a, b, MAX_EPOCHS, 0, True)[0] for a, b in folds(h)]); k = int(C.mean(0).argmin())+1
         curves += [dict(h=h, fold=str(FOLDS[i][0])[:7], epoch=e+1, MAE=C[i, e]) for i in range(3) for e in range(MAX_EPOCHS)]
         R = [fit(h, TEST_START, TEST_END, k, s, False) for s in SEEDS]; y = R[0][2]; per = [metrics(y, r[1])["MAE"] for r in R]; avg = sum(r[1] for r in R)/len(R)
         info.append(dict(h=h, epochs=k, tuning_MAE=C.mean(0).min(), **{f"seed{s}": p for s, p in zip(SEEDS, per)}, test_MAE=metrics(y, avg)["MAE"]))

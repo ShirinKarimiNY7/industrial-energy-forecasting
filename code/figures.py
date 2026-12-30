@@ -1,7 +1,8 @@
 """Figures for the paper."""
 import json, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from common import *
-plt.rcParams.update({"font.family": ["Liberation Serif", "Times New Roman", "DejaVu Serif"], "font.size": 11, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#52606D", "savefig.dpi": 200, "legend.frameon": False})
+from matplotlib import font_manager as fm; have = {x.name for x in fm.fontManager.ttflist}
+plt.rcParams.update({"font.family": [n for n in ("Liberation Serif", "Times New Roman", "DejaVu Serif") if n in have], "font.size": 11, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#52606D", "savefig.dpi": 200, "legend.frameon": False})
 O, G, L, T, Y = "#D9480F", "#52606D", "#9AA5B1", "#0B7285", "#F08C00"; hz = ["15 min", "1 h", "4 h", "24 h"]; H = [1, 4, 16, 96]
 d = load(); day = day_of(d.index); hr = ((d.index-day).total_seconds()/3600-.01).astype(int); hol = day.isin(pd.to_datetime(list(holidays.KR(years=2018).keys())))
 f, a = plt.subplots(figsize=(6.5, 3))
@@ -14,7 +15,7 @@ def bars(ax, groups, cols, labels, names, fmt="%.1f", w=None):
     for i, (g, c, k) in enumerate(zip(groups, cols, names)):
         b = ax.bar(x+(i-(n-1)/2)*w, g, w*.94, color=c, label=k); ax.bar_label(b, labels=[(fmt % v).replace("-0", "0").replace("-", "\u2212") if fmt == "%.0f" else fmt % v for v in g], fontsize=9, padding=2)
     ax.set_xticks(x, labels)
-f, a = plt.subplots(figsize=(6.5, 3.2)); best = [min(S[n, h] for n in ("Persistence", "Seasonal naive (day)", "Seasonal naive (week)")) for h in H]
+f, a = plt.subplots(figsize=(6.5, 3.2)); rule = json.load(open("results/errors.json"))["naive"]; best = [S[rule[str(h)], h] for h in H]      # simple rule chosen on the tuning months
 bars(a, [best]+[[S[m, h] for h in H] for m in ("Ridge", "LSTM", "LightGBM (absolute loss)")], [L, Y, T, O], hz, ["Best simple rule", "Ridge", "LSTM", "LightGBM (absolute loss)"]); a.set_ylabel("MAE (kWh per 15 min)"); a.set_xlabel("Forecast horizon"); a.legend(ncol=4, fontsize=9, loc="upper center", bbox_to_anchor=(.5, 1.17), columnspacing=1.2); f.tight_layout(); f.savefig("fig/fig2.png"); plt.close(f)
 K = pd.read_csv("results/leakage.csv"); K = K[K.split == "chronological"].set_index(["inputs", "h"])
 f, ax = plt.subplots(1, 2, figsize=(6.5, 3))
@@ -30,4 +31,4 @@ import matplotlib.dates as md; a.xaxis.set_major_locator(md.DayLocator()); a.xax
 
 Q = pd.read_csv("results/hourly_predictions.csv", parse_dates=["day"]).drop(columns="hour").groupby("day").sum()/1000
 f, a = plt.subplots(figsize=(6.5, 3.2)); a.plot(Q.index, Q.actual, color=G, lw=2, label="Actual"); a.plot(Q.index, Q.XGBoost, color=O, lw=1.4, label="XGBoost"); a.plot(Q.index, Q["SARIMA + calendar"], color=T, lw=1.2, ls="--", label="SARIMA + calendar"); a.plot(Q.index, Q.SARIMA, color=Y, lw=1, ls=":", label="SARIMA")
-a.xaxis.set_major_locator(md.WeekdayLocator(byweekday=0, interval=2)); a.xaxis.set_major_formatter(md.DateFormatter("%d %b")); a.set_ylabel("Energy (MWh per day)"); a.set_ylim(0); a.legend(ncol=4, fontsize=9.5, loc="upper center", bbox_to_anchor=(.5, 1.17)); f.tight_layout(); f.savefig("fig/fig6.png"); plt.close(f)
+a.xaxis.set_major_locator(md.WeekdayLocator(byweekday=0, interval=2)); a.xaxis.set_major_formatter(md.DateFormatter("%d %b")); a.set_ylabel("Energy (MWh per day)"); a.set_ylim(0); a.set_xlim(Q.index[0]-pd.Timedelta("1D"), Q.index[-1]+pd.Timedelta("1D")); a.legend(ncol=4, fontsize=9.5, loc="upper center", bbox_to_anchor=(.5, 1.17)); f.tight_layout(); f.savefig("fig/fig6.png"); plt.close(f)

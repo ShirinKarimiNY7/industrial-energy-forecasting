@@ -26,13 +26,13 @@ if __name__ == "__main__":
         out = pd.DataFrame({"h": h, "y": y[te]})
         for n, l in NAIVE.items():
             s = d.y.shift(l(h)); out[n] = s[out.index]
-            for a, b in FOLDS:
+            for a, b in folds(h):
                 v = period(X.index, a, b); cv.append(dict(h=h, model=n, params="{}", fold=str(a)[:7], **metrics(y[v], s[X.index[v]])))
         for name, (mk, grid) in MODELS.items():
             t0 = time.time(); sc = []
             for p in grid:
                 f = []
-                for a, b in FOLDS:
+                for a, b in folds(h):
                     t, v = train_rows(X.index, a, h), period(X.index, a, b)
                     m = metrics(y[v], mk(**p).fit(X[t], y[t]).predict(X[v]).clip(0)); f.append(m["MAE"])
                     cv.append(dict(h=h, model=name, params=json.dumps(p), fold=str(a)[:7], **m))

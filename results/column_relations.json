@@ -1,0 +1,8 @@
+{
+ "co2_t_per_kWh": 0.0004585,
+ "co2_match_pct": 99.86586757990867,
+ "pf_match_pct": 99.99714611872146,
+ "energy_from_q_and_pf_rows_pct": 99.99714611872146,
+ "energy_from_q_and_pf_MAE": 0.038160146038616505,
+ "zero_rows": 1
+}

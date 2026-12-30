@@ -17,6 +17,11 @@ def train_rows(idx, start, h):
     The first target is start + 1 step, so its origin is start + (1 - h) steps. This leaves a gap of h - 1 steps."""
     return idx <= start + (1 - h) * STEP
 
+def folds(h):
+    """Validation periods. Settings, epochs, models and simple rules are chosen before the first test forecast is issued,
+    so outcomes measured after that moment are left out. This shortens the October period by h - 1 intervals."""
+    return [(a, min(b, TEST_START + (1 - h) * STEP)) for a, b in FOLDS]
+
 def seq_stats(d, cols, last):
     """Mean and standard deviation from readings up to `last` only."""
     z = d.loc[d.index <= last, cols]; return z.mean(), z.std()

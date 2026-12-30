@@ -15,11 +15,11 @@ Mean absolute error (MAE, kWh per 15 minutes) on November and December 2018. Mod
 | 15 minutes | 5.16 | LightGBM, absolute loss | 3.69 | 28% |
 | 1 hour | 11.90 | LightGBM, absolute loss | 5.73 | 52% |
 | 4 hours | 12.72 | LSTM | 7.86 | 38% |
-| 24 hours | 12.72 | LSTM | 9.20 | 28% |
+| 24 hours | 12.72 | LSTM | 9.27 | 27% |
 
 ![MAE by forecast horizon](fig/fig2.png)
 
-- **Leakage:** adding meter readings from the same moment as the target raises the 24-hour R² of a random forest from 0.66 to 0.99. This is not forecasting, because those readings do not exist yet when the forecast is made.
+- **Leakage:** adding five meter readings from the same moment as the target raises the 24-hour R² of a random forest from 0.66 to 0.99. Those readings do not exist yet when the forecast is made. In the data, CO₂ is energy use times 0.4585 kg per kWh in 99.9% of the rows, and reactive energy and power factor together give the energy use by a formula (`results/column_relations.json`).
 - **Loss function:** one day ahead, the LSTM and LightGBM show no clear difference when both are trained on absolute error.
 - **Data quality:** the last reading of each day is stamped 00:00 with the date of the day that has just ended. Sorting by the written date moves 365 readings back by 24 hours.
 
@@ -86,21 +86,27 @@ The results are already saved in `results/`, so `run_tests.py`, `run_hourly_eval
 
 - Every input is known at the time of the forecast.
 - Training ends one horizon before the first forecast target. For the 24-hour horizon, training for the test ends at 00:15 on 31 October.
+- Settings, epochs, models and simple rules are chosen only from outcomes known at that same moment.
 - Every scaler is fitted on the training rows of its own split.
 - The test period holds 61 complete days (5,856 intervals).
 
 Random seeds: 42 for the tabular models, bootstrap and shuffled split; 0 for tuning the LSTM; 1, 2 and 3 for its final runs, for the repeats and for the hourly test.
 
+## Corrections
+
+- **First review:** a missing time gap, a scaling step that included validation months, and crossing prediction intervals were corrected, and everything was run again.
+- **Second review (30 December 2026):** the October validation error still included outcomes measured after the first test forecast had been issued (3, 15 and 95 readings at 1, 4 and 24 hours). `folds()` in `code/common.py` now leaves them out for all models and simple rules, and everything was tuned and trained again. Only the 24-hour LSTM changed: 15 epochs instead of 13, test MAE 9.27 instead of 9.20. The time-stamp comparison now uses the same readings in both versions, and the interval correction uses the exact rank.
+
 ## Limitations
 
-One plant, one year of data and a two-month test. The search for model settings was small and not equal for all methods. The analysis was corrected and repeated once after a review, so test results had been seen before the final run. The hourly test uses the same two test months.
+One plant, one year of data and a two-month test. The search for model settings was small and not equal for all methods. The test months had been seen before the final run, and the hourly test uses the same two months. A new period or another plant should confirm the results.
 
 ## Data
 
 Steel Industry Energy Consumption, UCI Machine Learning Repository, by Sathishkumar V E, Changsun Shin and Yongyun Cho. [doi:10.24432/C52G8C](https://doi.org/10.24432/C52G8C). Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-The file is included without changes. It was downloaded from a [public GitHub copy](https://github.com/Hokfu/Energy-Consumption-Model).
+The file is included without changes. It was downloaded on 27 December 2026 from a [public GitHub copy](https://github.com/Hokfu/Energy-Consumption-Model). SHA-256: `22b56aec08df4d0d2a4e18203e86c680b414c7aa46b3bbde5030e9db625f51cb`. The dataset page gives no version number.
 
 ## Use of AI
 
-An AI assistant (Claude, Anthropic) was used to plan the experiments, to write and run the code and to draft the text. The author is responsible for the content.
+Claude (Anthropic) was used to plan the experiments, to write and run the code and to draft the text. ChatGPT (OpenAI) was used to review the code, the numbers and the sources and to suggest corrections. The author is responsible for the content.
