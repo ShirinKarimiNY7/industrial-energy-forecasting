@@ -1,0 +1,4 @@
+model,cases,rises,found,missed,false_alarms
+LightGBM (absolute loss),4365,206,114,92,30
+Random forest,4365,206,133,73,45
+Seasonal naive (week),4365,206,145,61,321

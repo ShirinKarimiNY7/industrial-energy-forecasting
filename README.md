@@ -19,9 +19,10 @@ Mean absolute error (MAE, kWh per 15 minutes) on November and December 2018. Mod
 
 ![MAE by forecast horizon](fig/fig2.png)
 
-- **Leakage:** adding five meter readings from the same moment as the target raises the 24-hour R² of a random forest from 0.66 to 0.99. Those readings do not exist yet when the forecast is made. In the data, CO₂ is energy use times 0.4585 kg per kWh in 99.9% of the rows, and reactive energy and power factor together give the energy use by a formula (`results/column_relations.json`).
+- **Leakage:** adding five meter readings from the same moment as the target raises the 24-hour R² of a random forest from 0.66 to 0.99. Those readings do not exist yet when the forecast is made. In 34,993 of 35,040 rows, the recorded CO₂ value equals 0.0004585 × `Usage_kWh`, rounded to two decimals. The factor is the best of 400 candidates. It describes this file and is not a verified emission factor, because the file and the UCI page give different units. Reactive energy and power factor give back the energy use with a mean absolute error of 0.04 kWh (`results/column_relations.json`).
 - **Loss function:** one day ahead, the LSTM and LightGBM show no clear difference when both are trained on absolute error.
 - **Data quality:** the last reading of each day is stamped 00:00 with the date of the day that has just ended. Sorting by the written date moves 365 readings back by 24 hours.
+- **Warnings (exploratory):** at an example limit of 50 kWh per 15 minutes, the selected model announced 114 of 206 rises with 30 false alarms, and the random forest 133 with 45 false alarms (`results/alarm_check.csv`).
 
 ![Effect of same-time inputs](fig/fig3.png)
 
@@ -39,7 +40,7 @@ Rolling-window test on the same two months. Forecasts are made at 00:00 for the 
 | LightGBM | 33.3 | 66.1 | 32.9% | 612 | 814 | 36.1% |
 | LSTM | 33.7 | 68.3 | 30.4% | 642 | 851 | 34.9% |
 
-MAE and RMSE are in kWh per hour or per day. XGBoost and the LSTM are clearly better than plain SARIMA, but not clearly better than SARIMA with calendar effects. The hypotheses are in [`code/HYPOTHESES.md`](code/HYPOTHESES.md).
+MAE and RMSE are in kWh per hour or per day. All hourly models were tuned on hourly MAE. XGBoost and the LSTM are clearly better than plain SARIMA, but not clearly better than SARIMA with calendar effects. The hypotheses are in [`code/HYPOTHESES.md`](code/HYPOTHESES.md).
 
 ![Daily demand and forecasts](fig/fig6.png)
 
@@ -94,7 +95,7 @@ Random seeds: 42 for the tabular models, bootstrap and shuffled split; 0 for tun
 
 ## Corrections
 
-- **First review:** a missing time gap, a scaling step that included validation months, and crossing prediction intervals were corrected, and everything was run again.
+- **First review:** a missing time gap, a scaling step that included validation months, and crossing prediction intervals were corrected, and everything was run again. Every test MAE changed by less than 6% (`results/first_correction.csv`).
 - **Second review (30 December 2026):** the October validation error still included outcomes measured after the first test forecast had been issued (3, 15 and 95 readings at 1, 4 and 24 hours). `folds()` in `code/common.py` now leaves them out for all models and simple rules, and everything was tuned and trained again. Only the 24-hour LSTM changed: 15 epochs instead of 13, test MAE 9.27 instead of 9.20. The time-stamp comparison now uses the same readings in both versions, and the interval correction uses the exact rank.
 
 ## Limitations
@@ -109,4 +110,4 @@ The file is included without changes. It was downloaded on 27 December 2026 from
 
 ## Use of AI
 
-Claude (Anthropic) was used to plan the experiments, to write and run the code and to draft the text. ChatGPT (OpenAI) was used to review the code, the numbers and the sources and to suggest corrections. The author is responsible for the content.
+Claude (Anthropic) was used to plan the experiments, to write and run the code and to draft the text. ChatGPT (OpenAI) was used to review the code, the numbers and the sources, and to suggest corrections and exploratory checks. The author is responsible for the content.

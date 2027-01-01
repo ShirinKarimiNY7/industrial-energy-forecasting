@@ -3,7 +3,7 @@ import json, warnings; warnings.filterwarnings("ignore")
 import lightgbm as lgb
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import train_test_split
-from common import *
+from common import *; import holidays
 d = load(); s = pd.read_csv("results/settings.csv"); LEAF = {r.h: json.loads(r.params)["min_samples_leaf"] for r in s[s.model == "Random forest"].itertuples()}
 RF = lambda h: RandomForestRegressor(n_estimators=200, max_features=.33, min_samples_leaf=LEAF[h], n_jobs=2, random_state=SEED)
 cut = lambda X, h: (train_rows(X.index, TEST_START, h), period(X.index, TEST_START, TEST_END))
@@ -33,13 +33,15 @@ mid = lambda z, stamp: z.y.diff().abs().values[(stamp.dt.hour*60+stamp.dt.minute
 jump = {"true order": mid(d, raw)[1:], "sorted on written date": mid(e, raw.iloc[e.row.values])[1:]}         # first midnight left out: it has no row before it after sorting
 rows = [dict(order=n, n_all=len(common), n_midnight=int(near.sum()), MAE_all=p[common].mean(), MAE_midnight=p[common][near].mean(), midnight_change=jump[n].mean(), n_dates=len(jump[n])) for n, p in P.items()]; print(rows, flush=True)
 pd.DataFrame(rows).to_csv("results/timestamp.csv", index=False)
-# exact relations between columns of the same interval
+# relations between columns of the same interval. The CO2 factor is the best of 400 candidates and describes this file only; it is not a verified emission factor
 f = np.arange(4400, 4800) / 1e7; hit = [(np.abs(np.round(d.y*k + 1e-12, 2) - d.co2) < 1e-9).mean() for k in f]; k = f[int(np.argmax(hit))]
 pf = 100 * d.y / np.sqrt(d.y**2 + d.q_lag**2)
 def back(q, p):                      # energy use computed from reactive energy and power factor of the same interval
     c = p / 100; m = (q > 0) & (p > 0) & (p < 100); return m, (q * c / np.sqrt(1 - c**2)).where(m)
 m1, b1 = back(d.q_lag, d.pf_lag); m2, b2 = back(d.q_lead, d.pf_lead); b = b1.fillna(b2); m = m1 | m2
-I = dict(co2_t_per_kWh=k, co2_match_pct=100*max(hit), pf_match_pct=100*(np.abs(pf - d.pf_lag) < .02).mean(), energy_from_q_and_pf_rows_pct=100*m.mean(), energy_from_q_and_pf_MAE=np.abs(b - d.y)[m].mean(), zero_rows=int((d[["y", "q_lag", "q_lead", "co2", "pf_lag", "pf_lead"]] == 0).all(axis=1).sum()))
+I = dict(co2_factor_per_kWh=k, co2_match_rows=int(round(max(hit)*len(d))), co2_match_pct=100*max(hit), pf_match_pct=100*(np.abs(pf - d.pf_lag) < .02).mean(), energy_from_q_and_pf_rows_pct=100*m.mean(), energy_from_q_and_pf_MAE=np.abs(b - d.y)[m].mean(), energy_from_q_and_pf_mean_error=(b - d.y)[m].mean(), zero_rows=int((d[["y", "q_lag", "q_lead", "co2", "pf_lag", "pf_lead"]] == 0).all(axis=1).sum()))
+start = d.index - STEP; hr = start.hour; dow = start.dayofweek; free = np.isin(start.normalize(), pd.to_datetime(list(holidays.KR(years=2018).keys()))); w = (hr >= 8) & (hr < 21) & ~free
+I["mean_kW_08_to_21"] = {n: 4*d.y[w & q].mean() for n, q in (("weekday", dow < 5), ("saturday", dow == 5), ("sunday", dow == 6))}
 print(I); json.dump(I, open("results/column_relations.json", "w"), default=float, indent=1); d = d.drop(columns="row")
 # 4. 90% intervals: quantile models (January-August), conformal correction (September-October), test (November-December)
 rows, keep = [], []; CAL = pd.Timestamp("2018-09-01")

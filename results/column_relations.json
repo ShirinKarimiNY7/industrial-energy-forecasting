@@ -1,8 +1,15 @@
 {
- "co2_t_per_kWh": 0.0004585,
+ "co2_factor_per_kWh": 0.0004585,
+ "co2_match_rows": 34993,
  "co2_match_pct": 99.86586757990867,
  "pf_match_pct": 99.99714611872146,
  "energy_from_q_and_pf_rows_pct": 99.99714611872146,
  "energy_from_q_and_pf_MAE": 0.038160146038616505,
- "zero_rows": 1
+ "energy_from_q_and_pf_mean_error": -0.0062371683153700525,
+ "zero_rows": 1,
+ "mean_kW_08_to_21": {
+  "weekday": 233.6114133833646,
+  "saturday": 101.39152307692306,
+  "sunday": 43.56066365007542
+ }
 }

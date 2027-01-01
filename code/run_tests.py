@@ -34,5 +34,7 @@ E = dict(test_mean=g.y.mean(), n_high=100*hi.mean(), share_error_high=100*e.abs(
 # exploratory: would the 15-minute forecast announce a rise above 50 kWh? (reading before below 50, next reading 50 or more)
 g1 = P.loc[1]; before = load().y.shift(1)[g1.index]; el = before < 50; on, al = el & (g1.y >= 50), el & (g1[chosen[1]] >= 50)
 E["alarm"] = dict(cases=int(el.sum()), rises=int(on.sum()), found=int((on & al).sum()), missed=int((on & ~al).sum()), false=int((al & ~on).sum()))
+pd.DataFrame([dict(model=m, cases=int(el.sum()), rises=int(on.sum()), found=int((on & a).sum()), missed=int((on & ~a).sum()), false_alarms=int((a & ~on).sum())) for m in ("LightGBM (absolute loss)", "Random forest", "Seasonal naive (week)") for a in [el & (g1[m] >= 50)]]).to_csv("results/alarm_check.csv", index=False)
+g4 = P.loc[96]; hi = g4.y >= 50; pd.DataFrame([dict(model=m, bias_all=(g4[m]-g4.y).mean(), bias_high_load=(g4[m]-g4.y)[hi].mean(), n_high_load=int(hi.sum())) for m in ("LSTM", "LightGBM (absolute loss)", "LightGBM (squared loss)")]).to_csv("results/high_load_bias.csv", index=False)
 w = slice("2018-11-26 00:15", "2018-12-03 00:00"); hr = lambda s: s[w].resample("1h", closed="right", label="left").sum().round(1); y, p = hr(g.y), hr(g[M])
 E["week"] = dict(t=[t.strftime("%a %d") for t in y.index], y=y.tolist(), p=p.tolist()); json.dump(E, open("results/errors.json", "w"), default=float); E.pop("week"); print(E)
