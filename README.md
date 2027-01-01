@@ -22,7 +22,7 @@ Mean absolute error (MAE, kWh per 15 minutes) on November and December 2018. Mod
 - **Leakage:** adding five meter readings from the same moment as the target raises the 24-hour R² of a random forest from 0.66 to 0.99. Those readings do not exist yet when the forecast is made. In 34,993 of 35,040 rows, the recorded CO₂ value equals 0.0004585 × `Usage_kWh`, rounded to two decimals. The factor is the best of 400 candidates. It describes this file and is not a verified emission factor, because the file and the UCI page give different units. Reactive energy and power factor give back the energy use with a mean absolute error of 0.04 kWh (`results/column_relations.json`).
 - **Loss function:** one day ahead, the LSTM and LightGBM show no clear difference when both are trained on absolute error.
 - **Data quality:** the last reading of each day is stamped 00:00 with the date of the day that has just ended. Sorting by the written date moves 365 readings back by 24 hours.
-- **Warnings (exploratory):** at an example limit of 50 kWh per 15 minutes, the selected model announced 114 of 206 rises with 30 false alarms, and the random forest 133 with 45 false alarms (`results/alarm_check.csv`).
+- **Warnings (exploratory):** a crossing is a rise from below 50 kWh to at least 50 kWh in the next 15-minute interval (example limit). LightGBM with absolute loss detected 114 of 206 crossings and raised 30 false alarms. The random forest detected 133 and raised 45. The better choice depends on the costs of missed crossings and false alarms, which are unknown (`results/alarm_check.csv`).
 
 ![Effect of same-time inputs](fig/fig3.png)
 
@@ -91,11 +91,13 @@ The results are already saved in `results/`, so `run_tests.py`, `run_hourly_eval
 - Every scaler is fitted on the training rows of its own split.
 - The test period holds 61 complete days (5,856 intervals).
 
-Random seeds: 42 for the tabular models, bootstrap and shuffled split; 0 for tuning the LSTM; 1, 2 and 3 for its final runs, for the repeats and for the hourly test.
+Negative point forecasts are set to zero before validation and test scoring, and before the runs of a model are averaged. This mainly changes Ridge: without it, the 4-hour MAE would be 13.12 instead of 11.96 kWh.
+
+Random seeds: 42 for the tabular models, bootstrap and shuffled split; 0 for tuning the LSTM and the hourly models; 1, 2 and 3 for their final runs and for the repeats.
 
 ## Corrections
 
-- **First review:** a missing time gap, a scaling step that included validation months, and crossing prediction intervals were corrected, and everything was run again. Every test MAE changed by less than 6% (`results/first_correction.csv`).
+- **First review:** a missing time gap, a scaling step that included validation months, and crossing prediction intervals were corrected, and everything was run again. Every test MAE changed by less than 6% (`results/first_correction.csv`, a saved record of the earlier version that no script rewrites).
 - **Second review (30 December 2026):** the October validation error still included outcomes measured after the first test forecast had been issued (3, 15 and 95 readings at 1, 4 and 24 hours). `folds()` in `code/common.py` now leaves them out for all models and simple rules, and everything was tuned and trained again. Only the 24-hour LSTM changed: 15 epochs instead of 13, test MAE 9.27 instead of 9.20. The time-stamp comparison now uses the same readings in both versions, and the interval correction uses the exact rank.
 
 ## Limitations

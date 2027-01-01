@@ -15,7 +15,7 @@ def bars(ax, groups, cols, labels, names, fmt="%.1f", w=None):
     for i, (g, c, k) in enumerate(zip(groups, cols, names)):
         b = ax.bar(x+(i-(n-1)/2)*w, g, w*.94, color=c, label=k); ax.bar_label(b, labels=[(fmt % v).replace("-0", "0").replace("-", "\u2212") if fmt == "%.0f" else fmt % v for v in g], fontsize=9, padding=2)
     ax.set_xticks(x, labels)
-f, a = plt.subplots(figsize=(6.5, 3.2)); rule = json.load(open("results/errors.json"))["naive"]; best = [S[rule[str(h)], h] for h in H]      # simple rule chosen on the tuning months
+f, a = plt.subplots(figsize=(6.5, 3.2)); rule = read_json("results/errors.json")["naive"]; best = [S[rule[str(h)], h] for h in H]      # simple rule chosen on the tuning months
 bars(a, [best]+[[S[m, h] for h in H] for m in ("Ridge", "LSTM", "LightGBM (absolute loss)")], [L, Y, T, O], hz, ["Best simple rule", "Ridge", "LSTM", "LightGBM (absolute loss)"]); a.set_ylabel("MAE (kWh per 15 min)"); a.set_xlabel("Forecast horizon"); a.legend(ncol=4, fontsize=9, loc="upper center", bbox_to_anchor=(.5, 1.17), columnspacing=1.2); f.tight_layout(); f.savefig("fig/fig2.png"); plt.close(f)
 K = pd.read_csv("results/leakage.csv"); K = K[K.split == "chronological"].set_index(["inputs", "h"])
 f, ax = plt.subplots(1, 2, figsize=(6.5, 3))

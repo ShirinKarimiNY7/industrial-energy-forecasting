@@ -1,5 +1,5 @@
 """Shared data preparation for topic 46: industrial energy demand forecasting."""
-import numpy as np, pandas as pd, holidays
+import json, numpy as np, pandas as pd, holidays
 SEED = 42
 HORIZONS = {1: "15 min", 4: "1 h", 16: "4 h", 96: "24 h"}
 STEP = pd.Timedelta("15min")
@@ -68,6 +68,12 @@ def features(d, h):
     X = pd.DataFrame(X, index=tgt)
     ok = X.notna().all(axis=1)
     return X[ok], y[ok]
+
+def save_json(obj, path, **k):
+    with open(path, "w") as f: json.dump(obj, f, **k)
+
+def read_json(path):
+    with open(path) as f: return json.load(f)
 
 def smape(y, p):
     """Symmetric MAPE in percent (0 to 200). A pair of zeros counts as no error."""

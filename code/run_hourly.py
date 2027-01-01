@@ -31,7 +31,7 @@ def roll(se, make, predict):
     return F
 
 def save(name, F, extra):
-    os.makedirs("results/hourly", exist_ok=True); np.save(f"results/hourly/{name}.npy", F); json.dump(extra, open(f"results/hourly/{name}.json", "w")); print(name, extra, round(mae(F, TEST), 3), flush=True)
+    os.makedirs("results/hourly", exist_ok=True); np.save(f"results/hourly/{name}.npy", F); save_json(extra, f"results/hourly/{name}.json"); print(name, extra, round(mae(F, TEST), 3), flush=True)
 
 hh = np.tile(np.arange(24), 365); dd = np.repeat(np.arange(365), 24); work = (hh >= 8) & (hh < 21); sat = np.array([x.dayofweek == 5 for x in days]) & ~off
 EX = np.column_stack([work & sat[dd], work & off[dd], ~work & off[dd]]).astype(float)       # Saturday and day-off effects, known in advance
@@ -63,7 +63,7 @@ def ml():
     for name, mk, grid in (("XGBoost", XG, [(4, 150), (4, 400), (7, 150), (7, 400)]), ("LightGBM", LG, [(15, 150), (15, 400), (31, 150), (31, 400)])):
         go = lambda se, s, g: roll(se, lambda a: mk(s, *g).fit(X(a-WINDOW, a), Y[a-WINDOW:a].ravel()), lambda m, q: m.predict(R[q]))
         sc = {str(g): mae(go(VAL, 0, g), VAL) for g in grid}; best = min(sc, key=sc.get); F = [go(TEST, s, eval(best)) for s in SEEDS]
-        np.save(f"results/hourly/{name}.npy", np.stack(F)); json.dump(dict(setting=best, tuning_MAE=sc[best], all=sc, seeds=[mae(f, TEST) for f in F]), open(f"results/hourly/{name}.json", "w")); print(name, best, sc, [round(mae(f, TEST), 3) for f in F], flush=True)
+        np.save(f"results/hourly/{name}.npy", np.stack(F)); save_json(dict(setting=best, tuning_MAE=sc[best], all=sc, seeds=[mae(f, TEST) for f in F]), f"results/hourly/{name}.json"); print(name, best, sc, [round(mae(f, TEST), 3) for f in F], flush=True)
 
 def lstm():
     import tensorflow as tf; from tensorflow.keras import layers as L
@@ -80,7 +80,7 @@ def lstm():
         m.fit(A, ya[..., None], epochs=ep, batch_size=64, verbose=0, callbacks=cb); p = inv(m.predict_on_batch(B)); tf.keras.backend.clear_session(); return e, p
     t = time.time(); E = np.sum([fit(a, b, MAXE, 0, True)[0] for a, b in blocks(VAL)], 0)/((VAL[1]-VAL[0])*24); ep = int(E.argmin())+1; print("epochs", ep, E.round(2), round(time.time()-t), "s", flush=True)
     F = np.stack([np.vstack([fit(a, b, ep, s, False)[1] for a, b in blocks(TEST)]) for s in SEEDS]); np.save("results/hourly/LSTM.npy", F)
-    json.dump(dict(setting=f"{ep} epochs", tuning_MAE=float(E.min()), seeds=[mae(f, TEST) for f in F]), open("results/hourly/LSTM.json", "w")); print("LSTM", [round(mae(f, TEST), 3) for f in F], round(time.time()-t), "s", flush=True)
+    save_json(dict(setting=f"{ep} epochs", tuning_MAE=float(E.min()), seeds=[mae(f, TEST) for f in F]), "results/hourly/LSTM.json"); print("LSTM", [round(mae(f, TEST), 3) for f in F], round(time.time()-t), "s", flush=True)
 
 if __name__ == "__main__":
     os.makedirs("results/hourly", exist_ok=True); dict(sarima=sarima, ml=ml, lstm=lstm)[sys.argv[1]]()

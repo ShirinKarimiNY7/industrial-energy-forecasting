@@ -23,4 +23,4 @@ O = pd.DataFrame(out); o = O.p.sort_values(); O.loc[o.index, "p_holm"] = np.mini
 td = days[TEST[0]:TEST[1]]; g = np.where(off[TEST[0]:TEST[1]], "Sunday or holiday", np.where(td.dayofweek == 5, "Saturday", "Working day"))
 K = pd.DataFrame([dict(model=m, group=k, days=int((g == k).sum()), mean_kwh=A.sum(1)[g == k].mean(), MAE_daily=np.abs(f.sum(1)-A.sum(1))[g == k].mean(), bias_daily=(f.sum(1)-A.sum(1))[g == k].mean(), MAE_hourly=np.abs(f-A)[g == k].mean()) for m, f in F.items() for k in ("Working day", "Saturday", "Sunday or holiday")]); K.to_csv("results/hourly_by_day.csv", index=False); print(K.round(1).to_string())
 pd.DataFrame({"day": np.repeat(td, 24), "hour": np.tile(np.arange(24), 61), "actual": A.ravel(), **{k: f.ravel() for k, f in F.items()}}).round(3).to_csv("results/hourly_predictions.csv", index=False)
-json.dump(dict(base=base, settings={k: json.load(open(f"results/hourly/{k}.json")) for k in R}), open("results/hourly_settings.json", "w"), indent=1)
+save_json(dict(base=base, settings={k: read_json(f"results/hourly/{k}.json") for k in R}), "results/hourly_settings.json", indent=1)
